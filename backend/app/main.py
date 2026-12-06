@@ -13,14 +13,25 @@ app = FastAPI(
 )
 
 # Robust CORS configuration
-allowed_origins = [
-    settings.FRONTEND_URL,
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:5174",
-    "http://127.0.0.1:5174",
-    "http://localhost:3000",
-]
+def _parse_origins(raw: str) -> list[str]:
+    return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
+
+
+allowed_origins = list(
+    dict.fromkeys(
+        [
+            *_parse_origins(settings.FRONTEND_URL),
+            *_parse_origins(settings.CORS_ORIGINS),
+            "https://platestock-iota.vercel.app",
+            "https://platestock.vercel.app",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:5174",
+            "http://127.0.0.1:5174",
+            "http://localhost:3000",
+        ]
+    )
+)
 
 app.add_middleware(
     CORSMiddleware,
