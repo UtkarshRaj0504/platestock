@@ -63,7 +63,8 @@ export const MealScheduling: React.FC = () => {
       const payload: MealScheduleCreate = {
         recipe_id: newMeal.recipe_id,
         meal_date: `${newMeal.meal_date}T12:00:00`,
-        servings: newMeal.expected_diners
+        meal_type: newMeal.meal_type,
+        expected_diners: newMeal.expected_diners
       };
       await recipeService.createMeal(payload);
       setShowScheduleModal(false);

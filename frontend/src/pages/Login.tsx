@@ -2,6 +2,24 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { ChefHat, Lock, Mail, ArrowRight, ShieldCheck, UserCheck, AlertCircle, Sparkles } from 'lucide-react';
+import { apiBaseURL, isApiUrlConfigured } from '../api/client';
+
+function getLoginErrorMessage(err: any): string {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'string') {
+    return detail;
+  }
+  if (!err?.response && err?.message?.includes('Network Error')) {
+    if (!isApiUrlConfigured) {
+      return 'Backend API URL (VITE_API_URL) is not configured for this deployment. Set VITE_API_URL to your FastAPI URL and rebuild the frontend.';
+    }
+    return `Cannot connect to backend server (${apiBaseURL}). Make sure the FastAPI server is running and CORS allows this origin.`;
+  }
+  if (err?.response?.status >= 500) {
+    return `Backend server error (${err.response.status}). Check FastAPI logs and database connection.`;
+  }
+  return 'Incorrect email or password. Please verify your credentials.';
+}
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState('admin@kitchen.local');
@@ -21,14 +39,7 @@ const Login: React.FC = () => {
       navigate('/');
     } catch (err: any) {
       console.error('Login error:', err);
-      const detail = err.response?.data?.detail;
-      if (typeof detail === 'string') {
-        setError(detail);
-      } else if (err.message && err.message.includes('Network Error')) {
-        setError('Cannot connect to backend server. Make sure FastAPI is running on port 8000.');
-      } else {
-        setError('Incorrect email or password. Please verify your credentials.');
-      }
+      setError(getLoginErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -42,9 +53,11 @@ const Login: React.FC = () => {
     login({ email: demoEmail, password: demoPass })
       .then(() => navigate('/'))
       .catch((err: any) => {
+        console.error('Quick login error:', err);
+        setError(getLoginErrorMessage(err));
+      })
+      .finally(() => {
         setLoading(false);
-        const detail = err.response?.data?.detail || 'Login failed. Please check backend server.';
-        setError(detail);
       });
   };
 

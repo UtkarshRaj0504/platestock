@@ -1,9 +1,21 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 
-// Ensure baseURL includes /api/v1 properly
-const envUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-const baseURL = envUrl.endsWith('/api/v1') ? envUrl : `${envUrl.replace(/\/+$/, '')}/api/v1`;
+// Ensure baseURL includes /api/v1 properly without falling back to localhost in deployed builds
+const configuredUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const isLocalHost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+const envUrl = configuredUrl || (import.meta.env.DEV || isLocalHost ? 'http://localhost:8000' : '');
+const baseURL = envUrl
+  ? envUrl.endsWith('/api/v1')
+    ? envUrl
+    : `${envUrl}/api/v1`
+  : '/api/v1';
+
+export const isApiUrlConfigured = Boolean(configuredUrl) || import.meta.env.DEV || isLocalHost;
+export const apiBaseURL = baseURL;
 
 const client = axios.create({
   baseURL,
